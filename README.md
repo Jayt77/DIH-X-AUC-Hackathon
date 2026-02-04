@@ -78,6 +78,45 @@ Due to file size limitations, the datasets are provided via GitHub Releases.
 
 ---
 
+## Menu Engineering Solution: FlavorCraft Menu Intelligence
+
+This repository now includes a working **menu engineering solution** that transforms raw sales and menu
+data into actionable profitability and popularity insights. The pipeline computes contribution margins,
+classifies menu items into the classic quadrants (stars, plowhorses, puzzles, dogs), and produces pricing
+and merchandising recommendations. See the full solution and data explanation in
+`docs/menu_engineering_solution.md`. 
+
+### Key Capabilities
+- Profitability analysis with contribution margin and margin %.
+- Popularity scoring based on sales volume.
+- Quadrant classification with recommended actions.
+
+### Run the Menu Engineering Pipeline
+```bash
+python src/main.py
+```
+
+Optional environment variables:
+```bash
+export DATA_DIR=data
+export MENU_ITEMS_FILE="Menu Engineering Part 1/dim_menu_items.csv"
+export MENU_ORDER_ITEMS_FILE="Menu Engineering Part 2/fct_order_items.csv"
+export MENU_PLACE_ID="optional_place_id"
+export MENU_OUTPUT_FILE="menu_insights.csv"
+```
+
+### Run the API (Flask)
+```bash
+python src/api/routes.py
+```
+
+Then call the menu endpoint:
+```bash
+curl -X POST http://localhost:5000/api/menu/analyze \\
+  -H "Content-Type: application/json" \\
+  -d '{"place_id": "123"}'
+```
+
 ## Repository & Documentation Requirements
 
 ### Recommended Folder Structure
@@ -252,5 +291,3 @@ If your solution incorporates artificial intelligence or machine learning compon
 
 ### Business Value & Innovation
 Your solution will be assessed on its practical applicability, innovation in addressing the problem statement, and potential real-world impact for the specified use case.
-
-

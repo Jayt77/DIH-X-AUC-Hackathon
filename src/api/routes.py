@@ -10,8 +10,12 @@ Students should replace this with their actual implementation.
 Note: This example uses Flask. Students can also use FastAPI, Express.js, or other frameworks.
 """
 
+import os
 from flask import Flask, request, jsonify
 from typing import Dict, Any
+
+from src.models.data_loader import DataLoader
+from src.services.menu_engineering_service import MenuEngineeringService
 
 
 app = Flask(__name__)
@@ -111,25 +115,52 @@ def analyze_menu() -> Dict[str, Any]:
     """
     try:
         data = request.get_json()
-        place_id = data.get('place_id')
-        analysis_type = data.get('analysis_type', 'both')
-        
+        place_id = data.get("place_id")
+        analysis_type = data.get("analysis_type", "both")
+        menu_items_file = data.get(
+            "menu_items_file",
+            os.getenv("MENU_ITEMS_FILE", "Menu Engineering Part 1/dim_menu_items.csv"),
+        )
+        order_items_file = data.get(
+            "order_items_file",
+            os.getenv("MENU_ORDER_ITEMS_FILE", "Menu Engineering Part 2/fct_order_items.csv"),
+        )
+        data_dir = data.get("data_dir", os.getenv("DATA_DIR", "data"))
+
         if not place_id:
             return jsonify({"error": "place_id is required"}), 400
-        
-        # Students should implement actual menu analysis logic here
+
+        loader = DataLoader(data_dir)
+        service = MenuEngineeringService(loader)
+
+        order_items = service.load_menu_data(menu_items_file, order_items_file, place_id)
+        insights = service.build_menu_insights(order_items)
+
+        categories = {
+            "stars": "star",
+            "plowhorses": "plowhorse",
+            "puzzles": "puzzle",
+            "dogs": "dog",
+        }
+
+        def build_payload(category_label: str) -> list:
+            subset = insights[insights["category"] == category_label].head(10)
+            return subset.to_dict(orient="records")
+
         result = {
             "place_id": place_id,
             "analysis_type": analysis_type,
-            "stars": [],
-            "plowhorses": [],
-            "puzzles": [],
-            "dogs": [],
-            "timestamp": "2026-02-02T12:00:00Z"
+            "summary": service.build_summary(insights),
+            "stars": build_payload(categories["stars"]),
+            "plowhorses": build_payload(categories["plowhorses"]),
+            "puzzles": build_payload(categories["puzzles"]),
+            "dogs": build_payload(categories["dogs"]),
         }
-        
+
         return jsonify(result), 200
-        
+
+    except FileNotFoundError as exc:
+        return jsonify({"error": f"Menu data files not found: {exc}"}), 404
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
